@@ -7,8 +7,47 @@
 @source not '../../target';
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-arabic: 'Amiri', 'Noto Naskh Arabic', serif;
+
+    --color-brand: #54a042;
+    --color-brand-hover: #3f7f30;
+    --color-brand-ink: #2e6b20;
+    --color-brand-soft: #eaf4e7;
+    --color-canvas: #f7f8f6;
+    --color-surface: #ffffff;
+    --color-sage: #eef2ed;
+    --color-ink: #182019;
+    --color-muted: #526055;
+    --color-line: #dce2da;
+    --color-crimson: #c82828;
+    --color-amber: #d97706;
+    --color-steel: #2563eb;
+}
+
+@layer base {
+    html,
+    body {
+        font-family: var(--font-sans);
+        background-color: #f7f8f6;
+        color: #182019;
+        caret-color: #54a042;
+    }
+
+    :focus-visible {
+        outline: 2px solid #54a042;
+        outline-offset: 2px;
+    }
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.arabic-rtl {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    line-height: 2;
+    font-size: 1.25rem;
 }
