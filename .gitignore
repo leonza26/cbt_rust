@@ -23,3 +23,11 @@
 .stitch
 /.stitch
 /.stitch/
+
+# Private storage & backup artifacts
+/storage/app/backups/*
+!/storage/app/backups/.gitkeep
+/storage/app/media/*
+!/storage/app/media/.gitkeep
+*.diniyahbak
+*.sql

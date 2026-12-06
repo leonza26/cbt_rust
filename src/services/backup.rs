@@ -18,6 +18,8 @@ use crate::models::{SystemBackup, User};
 const BACKUP_FORMAT_VERSION: u32 = 1;
 const BACKUP_DISK: &str = "backups";
 const MAX_RESTORE_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_MANIFEST_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_PAYLOAD_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Clone, Debug, Serialize, Deserialize, db::FromRow)]
 struct BackupSchoolProfileRow {
@@ -514,15 +516,40 @@ pub async fn restore_backup(
     }
 }
 
+fn read_zip_string_limited<R: Read + std::io::Seek>(
+    zip: &mut ZipArchive<R>,
+    name: &str,
+    max_bytes: u64,
+    missing_msg: &str,
+    read_msg: &str,
+) -> laravel::Result<String> {
+    let entry = zip
+        .by_name(name)
+        .map_err(|_| laravel::Error::msg(missing_msg))?;
+    let mut buf = Vec::new();
+    entry
+        .take(max_bytes.saturating_add(1))
+        .read_to_end(&mut buf)
+        .map_err(|_| laravel::Error::msg(read_msg))?;
+    if buf.len() as u64 > max_bytes {
+        return Err(laravel::Error::msg(format!(
+            "Ukuran entri `{name}` melebihi batas aman dekompresi."
+        )));
+    }
+    String::from_utf8(buf).map_err(|_| laravel::Error::msg(read_msg))
+}
+
 async fn restore_inner(archive_bytes: &[u8]) -> laravel::Result<HashMap<String, usize>> {
     let mut zip = ZipArchive::new(Cursor::new(archive_bytes))
         .map_err(|_| laravel::Error::msg("Arsip backup tidak valid atau korup."))?;
 
-    let mut manifest_raw = String::new();
-    zip.by_name("manifest.json")
-        .map_err(|_| laravel::Error::msg("Arsip tidak berisi manifest.json."))?
-        .read_to_string(&mut manifest_raw)
-        .map_err(|_| laravel::Error::msg("Gagal membaca manifest.json."))?;
+    let manifest_raw = read_zip_string_limited(
+        &mut zip,
+        "manifest.json",
+        MAX_MANIFEST_BYTES,
+        "Arsip tidak berisi manifest.json.",
+        "Gagal membaca manifest.json.",
+    )?;
 
     let manifest: BackupManifest = serde_json::from_str(&manifest_raw)
         .map_err(|_| laravel::Error::msg("Format manifest.json tidak valid."))?;
@@ -534,11 +561,13 @@ async fn restore_inner(archive_bytes: &[u8]) -> laravel::Result<HashMap<String, 
         )));
     }
 
-    let mut payload_enc = String::new();
-    zip.by_name("payload.enc")
-        .map_err(|_| laravel::Error::msg("Arsip tidak berisi payload.enc."))?
-        .read_to_string(&mut payload_enc)
-        .map_err(|_| laravel::Error::msg("Gagal membaca payload.enc."))?;
+    let payload_enc = read_zip_string_limited(
+        &mut zip,
+        "payload.enc",
+        MAX_PAYLOAD_BYTES,
+        "Arsip tidak berisi payload.enc.",
+        "Gagal membaca payload.enc.",
+    )?;
 
     let plaintext = crypt::decrypt_string(&payload_enc).map_err(|_| {
         laravel::Error::msg(

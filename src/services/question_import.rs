@@ -30,6 +30,10 @@ static RE_ANSWER_LINE: LazyLock<Regex> =
 static RE_TYPE_LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^\s*TIPE\s*[:=]\s*(\d+)\s*$").expect("valid regex"));
 
+const MAX_DOCX_XML_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_DOCX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+const MAX_DOCX_IMAGES: usize = 150;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ImportedOptionDraft {
     pub option_html: String,
@@ -260,9 +264,16 @@ pub async fn parse_docx_questions(
     let mut archive = ZipArchive::new(cursor)
         .map_err(|err| laravel::Error::msg(format!("File Word (.docx) tidak valid: {err}")))?;
 
-    let rels_xml = read_zip_string_optional(&mut archive, "word/_rels/document.xml.rels")?;
-    let document_xml = read_zip_string_optional(&mut archive, "word/document.xml")?
-        .ok_or_else(|| laravel::Error::msg("Isi utama `word/document.xml` tidak ditemukan di dalam .docx."))?;
+    let rels_xml = read_zip_string_optional(
+        &mut archive,
+        "word/_rels/document.xml.rels",
+        MAX_DOCX_XML_BYTES,
+    )?;
+    let document_xml =
+        read_zip_string_optional(&mut archive, "word/document.xml", MAX_DOCX_XML_BYTES)?
+            .ok_or_else(|| {
+                laravel::Error::msg("Isi utama `word/document.xml` tidak ditemukan di dalam .docx.")
+            })?;
 
     let rel_targets = parse_rels_xml(rels_xml.as_deref().unwrap_or(""));
     let mut extracted_media_urls: HashMap<String, String> = HashMap::new();
@@ -272,13 +283,23 @@ pub async fn parse_docx_questions(
     let disk = storage::disk("media")?;
 
     for (rel_id, target) in rel_targets {
+        if extracted_media_count >= MAX_DOCX_IMAGES {
+            warnings_global.push(
+                "Jumlah gambar di dalam .docx melebihi batas maksimum (150); gambar sisanya dilewati."
+                    .to_owned(),
+            );
+            break;
+        }
+
         let zip_path = if target.starts_with("word/") {
             target.clone()
         } else {
             format!("word/{}", target.trim_start_matches('/'))
         };
 
-        let Some(raw_bytes) = read_zip_bytes_optional(&mut archive, &zip_path)? else {
+        let Some(raw_bytes) =
+            read_zip_bytes_optional(&mut archive, &zip_path, MAX_DOCX_IMAGE_BYTES)?
+        else {
             continue;
         };
 
@@ -580,8 +601,9 @@ fn parse_answer_letters(raw: &str) -> Vec<usize> {
 fn read_zip_string_optional<R: Read + std::io::Seek>(
     archive: &mut ZipArchive<R>,
     name: &str,
+    max_bytes: u64,
 ) -> laravel::Result<Option<String>> {
-    let Some(bytes) = read_zip_bytes_optional(archive, name)? else {
+    let Some(bytes) = read_zip_bytes_optional(archive, name, max_bytes)? else {
         return Ok(None);
     };
     let text = String::from_utf8(bytes)
@@ -592,14 +614,21 @@ fn read_zip_string_optional<R: Read + std::io::Seek>(
 fn read_zip_bytes_optional<R: Read + std::io::Seek>(
     archive: &mut ZipArchive<R>,
     name: &str,
+    max_bytes: u64,
 ) -> laravel::Result<Option<Vec<u8>>> {
-    let Ok(mut entry) = archive.by_name(name) else {
+    let Ok(entry) = archive.by_name(name) else {
         return Ok(None);
     };
     let mut buf = Vec::new();
     entry
+        .take(max_bytes.saturating_add(1))
         .read_to_end(&mut buf)
         .map_err(|err| laravel::Error::msg(format!("Gagal membaca `{name}` dari .docx: {err}")))?;
+    if buf.len() as u64 > max_bytes {
+        return Err(laravel::Error::msg(format!(
+            "Ukuran entri `{name}` pada .docx melebihi batas aman dekompresi."
+        )));
+    }
     Ok(Some(buf))
 }
 

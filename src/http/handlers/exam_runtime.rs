@@ -94,8 +94,9 @@ pub async fn start(
         laravel::abort!(403, "Jadwal ujian belum diaktifkan atau sudah berakhir.");
     }
 
+    let limit = Limit::per_minute(15);
     let rate_key = format!("exam-start:{}", student.id);
-    rate_limit::check(&rate_key, Limit::per_minute(15)).await??;
+    rate_limit::check(&rate_key, limit).await??;
 
     let req = input.request();
     if !check_seb_access(&exam_schedule, req) {
@@ -142,8 +143,10 @@ pub async fn start(
             .as_ref()
             .is_some_and(|t| t.token.eq_ignore_ascii_case(&entered));
         if entered.is_empty() || !valid_match {
+            rate_limit::hit(&rate_key, limit).await?;
             invalid!(token => "Token ujian tidak sesuai atau masa berlaku token telah habis.");
         }
+        rate_limit::clear(&rate_key).await?;
     }
 
     let ip = Some(req.ip().to_string());

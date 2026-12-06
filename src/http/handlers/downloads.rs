@@ -91,10 +91,10 @@ pub async fn schedule_capaian_excel(
 }
 
 pub async fn event_ledger_excel(
-    Authenticated(_user): Authenticated<User>,
+    Authenticated(user): Authenticated<User>,
     exam_event: ExamEvent,
 ) -> laravel::Result<Download> {
-    let (columns, rows) = build_event_ledger_data(&exam_event).await?;
+    let (columns, rows) = build_event_ledger_data(&user, &exam_event).await?;
     let bytes = build_event_ledger_excel(&exam_event.name, &columns, &rows)?;
     let filename = format!(
         "ledger-event-{}.xlsx",

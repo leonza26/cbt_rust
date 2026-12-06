@@ -13,7 +13,7 @@ use crate::http::handlers::grading::{can_grade_bank, corrector_subject_ids};
 use crate::models::{
     ArgumentGrade, EssayGrade, ExamEvent, ExamResult, ExamSchedule, GroupMember, Question,
     QuestionBank, Student, StudentAnswer, StudentExam, StudentExamStatus, StudentStatus, User,
-    question_type,
+    UserRole, question_type,
 };
 use crate::services::excel_export::{
     CapaianRow, LedgerColumn, LedgerStudentRow, ScheduleResultExportRow,
@@ -261,15 +261,45 @@ pub async fn build_capaian_export(
 }
 
 pub async fn build_event_ledger_data(
+    user: &User,
     event: &ExamEvent,
 ) -> laravel::Result<(Vec<LedgerColumn>, Vec<LedgerStudentRow>)> {
-    let schedules = ExamSchedule::query()
+    let mut schedules = ExamSchedule::query()
         .filter(ExamSchedule::event_id.eq(event.id))
         .filter(ExamSchedule::deleted_at.is_null())
+        .with(ExamSchedule::question_banks)
         .order_by(ExamSchedule::exam_date.asc())
         .order_by(ExamSchedule::start_time.asc())
         .get()
         .await?;
+
+    if schedules.is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+
+    let sched_ids: Vec<Uuid> = schedules.iter().map(|s| s.id).collect();
+    let mut results = ExamResult::query()
+        .filter(ExamResult::schedule_id.is_in(&sched_ids))
+        .filter(ExamResult::deleted_at.is_null())
+        .with((
+            ExamResult::student.with(Student::department),
+            ExamResult::question_bank,
+        ))
+        .get()
+        .await?;
+
+    if user.role == UserRole::Guru {
+        let allowed_subjects = corrector_subject_ids(user).await?;
+        let bank_allowed = |bank: &QuestionBank| {
+            bank.author_id == user.id || allowed_subjects.contains(&bank.subject_id)
+        };
+
+        results.retain(|res| bank_allowed(&res.question_bank));
+        let result_sched_ids: HashSet<Uuid> = results.iter().map(|r| r.schedule_id).collect();
+        schedules.retain(|s| {
+            s.question_banks.iter().any(&bank_allowed) || result_sched_ids.contains(&s.id)
+        });
+    }
 
     let columns: Vec<LedgerColumn> = schedules
         .iter()
@@ -282,14 +312,6 @@ pub async fn build_event_ledger_data(
     if schedules.is_empty() {
         return Ok((columns, Vec::new()));
     }
-
-    let sched_ids: Vec<Uuid> = schedules.iter().map(|s| s.id).collect();
-    let results = ExamResult::query()
-        .filter(ExamResult::schedule_id.is_in(&sched_ids))
-        .filter(ExamResult::deleted_at.is_null())
-        .with(ExamResult::student.with(Student::department))
-        .get()
-        .await?;
 
     // Rata-rata per (student_id, schedule_id) jika satu jadwal memiliki >1 bank
     let mut by_student: HashMap<Uuid, (Student, HashMap<Uuid, Vec<f64>>)> = HashMap::new();
@@ -796,7 +818,7 @@ pub async fn event_ledger(
     Authenticated(user): Authenticated<User>,
     exam_event: ExamEvent,
 ) -> laravel::Result<Page> {
-    let (columns, rows) = build_event_ledger_data(&exam_event).await?;
+    let (columns, rows) = build_event_ledger_data(&user, &exam_event).await?;
     let ledger_excel_url =
         url::temporary_signed_route(downloads::event_ledger_excel, 5.minutes(), &exam_event)?;
     let berita_acara_pdf_url = if user.role.can_proctor() {

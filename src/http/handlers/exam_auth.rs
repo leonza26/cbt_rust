@@ -30,6 +30,7 @@ pub async fn show_login(request: Request) -> laravel::Result<Response> {
 
 pub async fn login(input: ValidRequest<StudentLoginInput>) -> laravel::Result<Response> {
     let exam_number = input.exam_number.trim().to_owned();
+    let is_https = input.request().is_secure();
     let ip = input.request().ip().to_string();
 
     let limit = Limit::per_minute(10);
@@ -87,10 +88,13 @@ pub async fn login(input: ValidRequest<StudentLoginInput>) -> laravel::Result<Re
     )
     .await?;
 
-    let cookie = Cookie::new(STUDENT_COOKIE, format!("{}|{raw_token}", student.id))
+    let mut cookie = Cookie::new(STUDENT_COOKIE, format!("{}|{raw_token}", student.id))
         .http_only(true)
         .same_site(SameSite::Lax)
         .max_age(12.hours());
+    if is_https {
+        cookie = cookie.secure(true);
+    }
 
     Ok(Redirect::to("/exam").with_cookie(cookie).into_response())
 }
