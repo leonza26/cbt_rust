@@ -46,7 +46,7 @@ const NAV_GROUPS: NavGroup[] = [
         heading: 'UTAMA',
         items: [
             { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'proktor', 'guru'] },
-            { label: 'Live Proktor', icon: Activity, roles: ['admin', 'proktor'], upcoming: true },
+            { label: 'Live Proktor', href: '/proktor/monitor', icon: Activity, roles: ['admin', 'proktor'] },
         ],
     },
     {
@@ -70,8 +70,8 @@ const NAV_GROUPS: NavGroup[] = [
     {
         heading: 'UJIAN & PENILAIAN',
         items: [
-            { label: 'Event Ujian', icon: CalendarRange, roles: ['admin'], upcoming: true },
-            { label: 'Jadwal & Sesi', icon: CalendarClock, roles: ['admin', 'proktor'], upcoming: true },
+            { label: 'Event Ujian', href: '/events', icon: CalendarRange, roles: ['admin'] },
+            { label: 'Jadwal & Sesi', href: '/schedules', icon: CalendarClock, roles: ['admin', 'proktor'] },
             { label: 'Koreksi Esai & Argumen', icon: ClipboardCheck, roles: ['admin', 'guru'], upcoming: true },
             { label: 'Analisis & Laporan', icon: BarChart3, roles: ['admin', 'proktor', 'guru'], upcoming: true },
         ],

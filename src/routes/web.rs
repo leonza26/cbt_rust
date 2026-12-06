@@ -3,8 +3,9 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    adaptive_banks, auth, dashboard, exam_auth, exam_portal, groups, master_references, media,
-    question_banks, questions, settings, students, subjects, users,
+    adaptive_banks, auth, dashboard, exam_auth, exam_events, exam_portal, exam_runtime,
+    exam_schedules, groups, master_references, media, proktor, question_banks, questions,
+    settings, students, subjects, users,
 };
 use crate::http::middleware::roles::{
     ensure_active_staff, require_admin, require_guru_or_admin, require_proktor_or_admin,
@@ -68,6 +69,15 @@ pub fn routes(route: &mut Router) {
                 route.post("/students/bulk-delete", students::bulk_delete);
                 route.put("/students/{student}", students::update);
                 route.delete("/students/{student}", students::destroy);
+
+                route.get("/events", exam_events::index);
+                route.post("/events", exam_events::store);
+                route.put("/events/{exam_event}", exam_events::update);
+                route.delete("/events/{exam_event}", exam_events::destroy);
+
+                route.post("/schedules", exam_schedules::store);
+                route.put("/schedules/{exam_schedule}", exam_schedules::update);
+                route.delete("/schedules/{exam_schedule}", exam_schedules::destroy);
             });
 
             route.middleware(require_proktor_or_admin).group(|route| {
@@ -78,6 +88,34 @@ pub fn routes(route: &mut Router) {
                 route.post("/students/{student}/suspend", students::suspend);
                 route.post("/students/{student}/toggle-antiblock", students::toggle_antiblock);
                 route.post("/students/reset-login", students::reset_login);
+
+                route.get("/schedules", exam_schedules::index);
+                route.post("/schedules/{exam_schedule}/status", exam_schedules::toggle_status);
+                route.post("/schedules/{exam_schedule}/session", exam_schedules::change_session);
+                route.get("/schedules/{exam_schedule}/sessions", exam_schedules::sessions);
+                route.post(
+                    "/schedules/{exam_schedule}/sessions/assign",
+                    exam_schedules::assign_session_students,
+                );
+                route.post(
+                    "/schedules/{exam_schedule}/sessions/sync-default",
+                    exam_schedules::sync_default_sessions,
+                );
+                route.post(
+                    "/schedules/{exam_schedule}/sessions/import",
+                    exam_schedules::import_sessions_excel,
+                );
+
+                route.get("/proktor/monitor", proktor::monitor);
+                route.get("/proktor/schedules/{exam_schedule}/snapshot.json", proktor::snapshot);
+                route.get("/proktor/schedules/{exam_schedule}/stream", proktor::stream);
+                route.get("/proktor/schedules/{exam_schedule}/attendance", proktor::attendance);
+                route.post("/proktor/tokens/release", proktor::release_token);
+                route.post("/proktor/tokens/revoke", proktor::revoke_token);
+                route.post("/proktor/student-exams/{student_exam}/extra-time", proktor::add_extra_time);
+                route.post("/proktor/student-exams/{student_exam}/force-finish", proktor::force_finish);
+                route.post("/proktor/student-exams/{student_exam}/reset", proktor::reset_exam);
+                route.post("/proktor/students/bulk-unblock", proktor::bulk_unblock);
             });
 
             route.middleware(require_guru_or_admin).group(|route| {
@@ -115,6 +153,15 @@ pub fn routes(route: &mut Router) {
     route.middleware(require_student_page).group(|route| {
         route.get("/exam", exam_portal::index);
         route.post("/exam/logout", exam_auth::logout);
+        route.get("/exam/schedules/{exam_schedule}/take", exam_runtime::take);
+        route.get("/exam/schedules/{exam_schedule}/result", exam_runtime::result);
+
+        route.post("/api/exam/schedules/{exam_schedule}/start", exam_runtime::start);
+        route.post("/api/exam/answers", exam_runtime::save_answers);
+        route.post("/api/exam/audio-play", exam_runtime::record_audio_play);
+        route.post("/api/exam/heartbeat", exam_runtime::heartbeat);
+        route.post("/api/exam/leave-counter", exam_runtime::leave_counter);
+        route.post("/api/exam/finish", exam_runtime::finish);
     });
 
     route

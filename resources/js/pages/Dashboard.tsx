@@ -1,5 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { Building2, KeyRound, ScrollText } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Activity, Building2, KeyRound, RefreshCw, ScrollText } from 'lucide-react';
 
 import { StatusBadge } from '@/components/StatusBadge';
 import { StaffLayout } from '@/layouts/StaffLayout';
@@ -54,16 +54,31 @@ const SCHEDULE_STATUS_MAP: Record<ScheduleSummary['status'], { label: string; to
 export default function Dashboard({ stats, schedules, activeToken, recentLogs }: DashboardProps) {
     const { props } = usePage<SharedPageProps>();
     const isAdmin = props.authUser?.role === 'admin';
+    const canProctor = props.authUser?.role === 'admin' || props.authUser?.role === 'proktor';
 
-    const headerActions = isAdmin ? (
-        <Link
-            href="/settings/school-profile"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#54A042] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#3F7F30]"
-        >
-            <Building2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Profil Sekolah</span>
-        </Link>
-    ) : null;
+    const headerActions = (
+        <div className="flex items-center gap-2">
+            {canProctor && (
+                <button
+                    type="button"
+                    onClick={() => router.post('/proktor/tokens/release', {}, { preserveScroll: true })}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#54A042] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#3F7F30]"
+                >
+                    <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Rilis Token Baru</span>
+                </button>
+            )}
+            {isAdmin && (
+                <Link
+                    href="/settings/school-profile"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2DA] bg-white px-3.5 py-2 text-xs font-semibold text-[#182019] transition hover:bg-[#EEF2ED]"
+                >
+                    <Building2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Profil Sekolah</span>
+                </Link>
+            )}
+        </div>
+    );
 
     return (
         <StaffLayout title="Dashboard Operasional" actions={headerActions}>
@@ -124,14 +139,18 @@ export default function Dashboard({ stats, schedules, activeToken, recentLogs }:
                                 Ringkasan jadwal ujian aktif dan terjadwal di {props.school.school_name}.
                             </p>
                         </div>
+                        {canProctor && (
+                            <Link href="/schedules" className="text-xs font-semibold text-[#2E6B20] hover:underline">
+                                Lihat Semua Jadwal
+                            </Link>
+                        )}
                     </div>
 
                     {schedules.length === 0 ? (
                         <div className="px-5 py-10 text-center">
                             <p className="text-sm font-medium text-[#182019]">Belum ada jadwal ujian terdaftar</p>
                             <p className="mt-1 text-xs text-[#526055]">
-                                Modul Bank Soal dan Jadwal Ujian akan dilengkapi pada Milestone 2 & 3, atau isi melalui
-                                migrasi data legacy.
+                                Buat jadwal pada menu Jadwal &amp; Sesi atau jalankan migrasi data legacy.
                             </p>
                         </div>
                     ) : (
@@ -143,6 +162,7 @@ export default function Dashboard({ stats, schedules, activeToken, recentLogs }:
                                         <th className="px-4 py-3">Sesi</th>
                                         <th className="px-4 py-3">Durasi</th>
                                         <th className="px-4 py-3">Status</th>
+                                        {canProctor && <th className="px-4 py-3 text-right">Aksi</th>}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#DCE2DA]">
@@ -166,6 +186,20 @@ export default function Dashboard({ stats, schedules, activeToken, recentLogs }:
                                                 <td className="px-4 py-3.5">
                                                     <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
                                                 </td>
+                                                {canProctor && (
+                                                    <td className="px-4 py-3.5 text-right">
+                                                        <Link
+                                                            href={`/proktor/monitor?schedule_id=${schedule.id}`}
+                                                            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2DA] px-2.5 py-1 text-xs font-semibold text-[#182019] hover:bg-[#EEF2ED]"
+                                                        >
+                                                            <Activity
+                                                                className="h-3.5 w-3.5 text-[#54A042]"
+                                                                strokeWidth={1.75}
+                                                            />
+                                                            Monitor
+                                                        </Link>
+                                                    </td>
+                                                )}
                                             </tr>
                                         );
                                     })}
@@ -199,6 +233,15 @@ export default function Dashboard({ stats, schedules, activeToken, recentLogs }:
                                     ? 'Token aktif untuk verifikasi masuk ujian.'
                                     : 'Token akan muncul setelah dirilis Admin / Proktor.'}
                             </p>
+                            {canProctor && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.post('/proktor/tokens/release', {}, { preserveScroll: true })}
+                                    className="mt-3 w-full rounded-lg border border-[#DCE2DA] bg-white py-2 text-xs font-semibold text-[#182019] transition hover:bg-[#F7F8F6]"
+                                >
+                                    Rilis Token Baru
+                                </button>
+                            )}
                         </div>
                     </section>
 
