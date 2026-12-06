@@ -10,6 +10,7 @@ import {
     ClipboardCheck,
     FileCheck2,
     FolderOpen,
+    KeyRound,
     Layers,
     LayoutDashboard,
     LogOut,
@@ -51,19 +52,19 @@ const NAV_GROUPS: NavGroup[] = [
     {
         heading: 'MASTER DATA',
         items: [
-            { label: 'Agama & Jurusan', icon: BookOpen, roles: ['admin'], upcoming: true },
-            { label: 'Mata Pelajaran', icon: ClipboardCheck, roles: ['admin'], upcoming: true },
-            { label: 'Kelas & Grup', icon: Layers, roles: ['admin', 'proktor'], upcoming: true },
-            { label: 'Peserta & Kartu', icon: UserCheck, roles: ['admin', 'proktor'], upcoming: true },
-            { label: 'Akun Staf', icon: Users, roles: ['admin'], upcoming: true },
+            { label: 'Agama & Jurusan', href: '/master/references', icon: BookOpen, roles: ['admin'] },
+            { label: 'Mata Pelajaran', href: '/subjects', icon: ClipboardCheck, roles: ['admin'] },
+            { label: 'Kelas & Grup', href: '/groups', icon: Layers, roles: ['admin', 'proktor'] },
+            { label: 'Peserta & Kartu', href: '/students', icon: UserCheck, roles: ['admin', 'proktor'] },
+            { label: 'Akun Staf', href: '/users', icon: Users, roles: ['admin'] },
         ],
     },
     {
         heading: 'BANK SOAL',
         items: [
-            { label: 'Bank Soal', icon: FileCheck2, roles: ['admin', 'guru'], upcoming: true },
-            { label: 'Bank Soal Adaptif', icon: Sparkles, roles: ['admin', 'guru'], upcoming: true },
-            { label: 'Media Manager', icon: FolderOpen, roles: ['admin', 'guru'], upcoming: true },
+            { label: 'Bank Soal', href: '/question-banks', icon: FileCheck2, roles: ['admin', 'guru'] },
+            { label: 'Bank Soal Adaptif', href: '/adaptive-banks', icon: Sparkles, roles: ['admin', 'guru'] },
+            { label: 'Media Manager', href: '/media', icon: FolderOpen, roles: ['admin', 'guru'] },
         ],
     },
     {
@@ -177,7 +178,7 @@ export function StaffLayout({ title, actions, children }: StaffLayoutProps) {
                                 return (
                                     <li key={item.label}>
                                         <div
-                                            title="Tersedia pada tahap implementasi berikutnya"
+                                            title="Tersedia pada Milestone 3 & 4"
                                             className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm text-white/65"
                                         >
                                             <div className="flex min-w-0 items-center gap-2.5">
@@ -210,14 +211,23 @@ export function StaffLayout({ title, actions, children }: StaffLayoutProps) {
                         {user?.name ?? 'Pengguna Staf'}
                     </div>
                     <div className="truncate text-xs text-white/80">{user?.email ?? ''}</div>
-                    <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
-                    >
-                        <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Keluar
-                    </button>
+                    <div className="mt-3 flex gap-2">
+                        <Link
+                            href="/account/password"
+                            title="Ubah kata sandi"
+                            className="flex items-center justify-center rounded-lg border border-white/30 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                        >
+                            <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                        >
+                            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Keluar
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -237,7 +247,7 @@ export function StaffLayout({ title, actions, children }: StaffLayoutProps) {
             )}
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-[#DCE2DA] bg-white px-4 sm:px-6">
+                <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-[#DCE2DA] bg-white px-4 print:hidden sm:px-6">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
                             type="button"

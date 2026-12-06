@@ -16,6 +16,24 @@ export interface SchoolSummary {
     letterhead_line_2: string | null;
 }
 
+export interface PaginatorLink {
+    url: string | null;
+    label: string;
+    page: number | null;
+    active: boolean;
+}
+
+export interface Paginator<T> {
+    current_page: number;
+    data: T[];
+    from: number | null;
+    last_page: number;
+    links: PaginatorLink[];
+    per_page: number;
+    to: number | null;
+    total: number;
+}
+
 export interface SharedPageProps {
     [key: string]: unknown;
     appName: string;

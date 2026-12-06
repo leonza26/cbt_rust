@@ -1,5 +1,14 @@
+pub mod adaptive_banks;
 pub mod auth;
 pub mod dashboard;
 pub mod exam_auth;
 pub mod exam_portal;
+pub mod groups;
+pub mod master_references;
+pub mod media;
+pub mod question_banks;
+pub mod questions;
 pub mod settings;
+pub mod students;
+pub mod subjects;
+pub mod users;
