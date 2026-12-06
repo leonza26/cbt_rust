@@ -1,4 +1,5 @@
 mod inspire;
+mod migrate_legacy;
 
 use laravel::schedule::{self, Schedule};
 

@@ -1,11 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::http::middleware::{PreventRequestForgery, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    adaptive_banks, auth, dashboard, exam_auth, exam_events, exam_portal, exam_runtime,
-    exam_schedules, groups, master_references, media, proktor, question_banks, questions,
-    settings, students, subjects, users,
+    adaptive_banks, auth, dashboard, downloads, exam_auth, exam_events, exam_portal,
+    exam_runtime, exam_schedules, grading, groups, master_references, media, proktor,
+    question_banks, questions, reports, settings, students, subjects, system, users,
 };
 use crate::http::middleware::roles::{
     ensure_active_staff, require_admin, require_guru_or_admin, require_proktor_or_admin,
@@ -78,7 +78,30 @@ pub fn routes(route: &mut Router) {
                 route.post("/schedules", exam_schedules::store);
                 route.put("/schedules/{exam_schedule}", exam_schedules::update);
                 route.delete("/schedules/{exam_schedule}", exam_schedules::destroy);
+
+                route.get("/system/backups", system::backups_index);
+                route.post("/system/backups", system::create_backup);
+                route.post("/system/backups/restore", system::restore_backup);
+                route.delete("/system/backups/{system_backup}", system::destroy_backup);
+                route.get("/system/audit-logs", system::audit_logs_index);
+                route
+                    .get("/downloads/system/backups/{system_backup}", downloads::system_backup_file)
+                    .middleware(ValidateSignature);
             });
+
+            route.get("/reports", reports::index);
+            route.get("/reports/schedules/{exam_schedule}", reports::schedule_results);
+            route.get("/reports/events/{exam_event}/ledger", reports::event_ledger);
+            route.get("/reports/question-banks/{question_bank}/analysis", reports::item_analysis);
+            route
+                .get("/downloads/reports/results/{exam_schedule}/excel", downloads::schedule_results_excel)
+                .middleware(ValidateSignature);
+            route
+                .get("/downloads/reports/capaian/{exam_schedule}/{question_bank}/excel", downloads::schedule_capaian_excel)
+                .middleware(ValidateSignature);
+            route
+                .get("/downloads/reports/ledger/{exam_event}/excel", downloads::event_ledger_excel)
+                .middleware(ValidateSignature);
 
             route.middleware(require_proktor_or_admin).group(|route| {
                 route.get("/groups", groups::index);
@@ -116,6 +139,13 @@ pub fn routes(route: &mut Router) {
                 route.post("/proktor/student-exams/{student_exam}/force-finish", proktor::force_finish);
                 route.post("/proktor/student-exams/{student_exam}/reset", proktor::reset_exam);
                 route.post("/proktor/students/bulk-unblock", proktor::bulk_unblock);
+
+                route
+                    .get("/downloads/reports/absensi/{exam_schedule}/pdf", downloads::schedule_absensi_pdf)
+                    .middleware(ValidateSignature);
+                route
+                    .get("/downloads/reports/berita-acara/{exam_event}/pdf", downloads::event_berita_acara_pdf)
+                    .middleware(ValidateSignature);
             });
 
             route.middleware(require_guru_or_admin).group(|route| {
@@ -144,6 +174,14 @@ pub fn routes(route: &mut Router) {
                 route.post("/adaptive-banks", adaptive_banks::store);
                 route.put("/adaptive-banks/{adaptive_question_bank}", adaptive_banks::update);
                 route.delete("/adaptive-banks/{adaptive_question_bank}", adaptive_banks::destroy);
+
+                route.get("/grading", grading::index);
+                route.get("/grading/banks/{question_bank}", grading::show);
+                route.post("/grading/answers/{student_answer}", grading::save_grade);
+                route.post("/grading/banks/{question_bank}/import-excel", grading::import_excel);
+                route
+                    .get("/downloads/grading/essays/{question_bank}/template", downloads::essay_template)
+                    .middleware(ValidateSignature);
             });
         });
 

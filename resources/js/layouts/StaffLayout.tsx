@@ -72,8 +72,8 @@ const NAV_GROUPS: NavGroup[] = [
         items: [
             { label: 'Event Ujian', href: '/events', icon: CalendarRange, roles: ['admin'] },
             { label: 'Jadwal & Sesi', href: '/schedules', icon: CalendarClock, roles: ['admin', 'proktor'] },
-            { label: 'Koreksi Esai & Argumen', icon: ClipboardCheck, roles: ['admin', 'guru'], upcoming: true },
-            { label: 'Analisis & Laporan', icon: BarChart3, roles: ['admin', 'proktor', 'guru'], upcoming: true },
+            { label: 'Koreksi Esai & Argumen', href: '/grading', icon: ClipboardCheck, roles: ['admin', 'guru'] },
+            { label: 'Analisis & Laporan', href: '/reports', icon: BarChart3, roles: ['admin', 'proktor', 'guru'] },
         ],
     },
     {
@@ -85,8 +85,8 @@ const NAV_GROUPS: NavGroup[] = [
                 icon: Building2,
                 roles: ['admin'],
             },
-            { label: 'Backup & Restore', icon: Archive, roles: ['admin'], upcoming: true },
-            { label: 'Audit Log', icon: ScrollText, roles: ['admin'], upcoming: true },
+            { label: 'Backup & Restore', href: '/system/backups', icon: Archive, roles: ['admin'] },
+            { label: 'Audit Log', href: '/system/audit-logs', icon: ScrollText, roles: ['admin'] },
         ],
     },
 ];

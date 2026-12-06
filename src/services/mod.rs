@@ -1,7 +1,11 @@
+pub mod backup;
 pub mod exam_engine;
 pub mod excel;
+pub mod excel_export;
 pub mod html_sanitizer;
+pub mod legacy_migrator;
 pub mod media;
+pub mod pdf_export;
 pub mod proctor_hub;
 pub mod question_import;
 pub mod scoring;
